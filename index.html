@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratoire d'Électricité</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2a4a7c);
+            color: #fff;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 10px;
+        }
+
+        header {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .designer {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 10px;
+        }
+
+        .components-panel {
+            width: 200px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .components-panel h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 8px;
+        }
+
+        .component {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: all 0.2s;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .component:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .component:active {
+            cursor: grabbing;
+        }
+
+        .workspace {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls-panel {
+            width: 250px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls-panel h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 8px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group h3 {
+            font-size: 1rem;
+            margin-bottom: 8px;
+            color: #a0c8ff;
+        }
+
+        button {
+            background: #4a86e8;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #3a76d8;
+        }
+
+        .measurement-display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        .measurement-value {
+            font-size: 1.5rem;
+            text-align: center;
+            margin: 10px 0;
+            color: #ffcc00;
+        }
+
+        .measurement-label {
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .status-bar {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .instructions {
+            font-size: 0.8rem;
+            margin-top: 15px;
+            opacity: 0.7;
+            text-align: center;
+        }
+
+        /* Styles pour les composants déposés */
+        .dropped-component {
+            position: absolute;
+            cursor: move;
+        }
+
+        .pin {
+            width: 10px;
+            height: 10px;
+            background: #ffcc00;
+            border-radius: 50%;
+            position: absolute;
+            cursor: pointer;
+        }
+
+        .wire {
+            stroke: #ffcc00;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .simulation-active {
+            background: #4CAF50 !important;
+        }
+
+        footer {
+            text-align: center;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+        
+        .switch-open {
+            background: #ff4444 !important;
+        }
+        
+        .switch-closed {
+            background: #44ff44 !important;
+        }
+        
+        .connection-point {
+            width: 6px;
+            height: 6px;
+            background: #ff9900;
+            border-radius: 50%;
+            position: absolute;
+        }
+        
+        .component-rotation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        
+        .rotation-btn {
+            width: 48%;
+            padding: 5px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Laboratoire d'Électricité Virtuel</h1>
+            <p class="subtitle">Simulation interactive de circuits électriques avec composants réalistes</p>
+            <div class="designer">Logiciel conçu par Dr. A. BLORFAN</div>
+        </header>
+        
+        <div class="main-content">
+            <div class="components-panel">
+                <h2>Composants</h2>
+                <div class="component" data-type="battery">Pile/Batterie</div>
+                <div class="component" data-type="resistor">Résistance</div>
+                <div class="component" data-type="capacitor">Condensateur</div>
+                <div class="component" data-type="diode">Diode</div>
+                <div class="component" data-type="bulb">Ampoule</div>
+                <div class="component" data-type="motor">Moteur</div>
+                <div class="component" data-type="switch">Interrupteur</div>
+                <div class="component" data-type="voltmeter">Voltmètre</div>
+                <div class="component" data-type="ammeter">Ampèremètre</div>
+                
+                <div class="instructions">
+                    <p>Glissez-déposez les composants</p>
+                    <p>Cliquez et glissez pour déplacer les composants existants</p>
+                    <p>Double-cliquez sur les broches pour connecter</p>
+                    <p>Cliquez sur l'interrupteur pour l'ouvrir/fermer</p>
+                    <p>Utilisez les boutons de rotation pour pivoter les composants</p>
+                </div>
+            </div>
+            
+            <div class="workspace">
+                <canvas id="canvas"></canvas>
+            </div>
+            
+            <div class="controls-panel">
+                <h2>Contrôles</h2>
+                
+                <div class="control-group">
+                    <h3>Simulation</h3>
+                    <button id="startSim">Démarrer Simulation</button>
+                    <button id="resetSim">Réinitialiser</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Fichier</h3>
+                    <button id="saveCircuit">Sauvegarder Circuit</button>
+                    <button id="loadCircuit">Charger Circuit</button>
+                    <button id="clearCircuit">Nouveau Circuit</button>
+                    <button id="printPDF">Imprimer en PDF</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Disposition</h3>
+                    <button id="autoLayout">Auto-positionnement</button>
+                    <button id="optimizeWires">Optimiser les fils</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Rotation Composant</h3>
+                    <div class="component-rotation">
+                        <button id="rotateLeft" class="rotation-btn">↶ Rotation Gauche</button>
+                        <button id="rotateRight" class="rotation-btn">Rotation Droite ↷</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>Mesures</h3>
+                    <div class="measurement-display">
+                        <div class="measurement-label">Tension</div>
+                        <div class="measurement-value" id="voltageDisplay">0 V</div>
+                    </div>
+                    <div class="measurement-display">
+                        <div class="measurement-label">Courant</div>
+                        <div class="measurement-value" id="currentDisplay">0 A</div>
+                    </div>
+                    <div class="measurement-display">
+                        <div class="measurement-label">Puissance</div>
+                        <div class="measurement-value" id="powerDisplay">0 W</div>
+                    </div>
+                </div>
+                
+                <div class="status-bar">
+                    <p id="statusMessage">Prêt - Glissez un composant dans l'espace de travail</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            Copyright Protected 2025/2026 - Tous droits réservés
+        </footer>
+    </div>
+
+    <script>
+        // Variables globales
+        let canvas, ctx;
+        let components = [];
+        let wires = [];
+        let selectedComponent = null;
+        let isDragging = false;
+        let dragOffsetX = 0, dragOffsetY = 0;
+        let simulationRunning = false;
+        let selectedPin = null;
+        let isDrawingWire = false;
+        let currentVoltage = 0;
+        let currentCurrent = 0;
+        let circuitClosed = true;
+        let connectionPoints = [];
+        let rotationComponent = null;
+        let isMovingExistingComponent = false;
+        
+        // Initialisation
+        window.onload = function() {
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            
+            // Ajuster la taille du canvas
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Rendre les composants déplaçables
+            setupDragAndDrop();
+            
+            // Dessiner l'état initial
+            draw();
+            
+            // Configurer les boutons
+            document.getElementById('startSim').addEventListener('click', toggleSimulation);
+            document.getElementById('resetSim').addEventListener('click', resetSimulation);
+            document.getElementById('saveCircuit').addEventListener('click', saveCircuit);
+            document.getElementById('loadCircuit').addEventListener('click', loadCircuit);
+            document.getElementById('clearCircuit').addEventListener('click', clearCircuit);
+            document.getElementById('autoLayout').addEventListener('click', autoLayout);
+            document.getElementById('optimizeWires').addEventListener('click', optimizeWires);
+            document.getElementById('printPDF').addEventListener('click', printToPDF);
+            document.getElementById('rotateLeft').addEventListener('click', rotateComponentLeft);
+            document.getElementById('rotateRight').addEventListener('click', rotateComponentRight);
+            
+            // Gérer les clics sur le canvas pour les interrupteurs
+            canvas.addEventListener('click', handleCanvasClick);
+            
+            // Gérer les clics pour sélectionner les composants
+            canvas.addEventListener('mousedown', handleComponentSelection);
+        };
+        
+        // Redimensionner le canvas
+        function resizeCanvas() {
+            const workspace = document.querySelector('.workspace');
+            canvas.width = workspace.clientWidth;
+            canvas.height = workspace.clientHeight;
+            draw();
+        }
+        
+        // Configuration du drag and drop
+        function setupDragAndDrop() {
+            const componentElements = document.querySelectorAll('.component');
+            
+            componentElements.forEach(comp => {
+                comp.addEventListener('mousedown', startDragFromPanel);
+            });
+            
+            canvas.addEventListener('mousemove', drag);
+            canvas.addEventListener('mouseup', endDrag);
+            canvas.addEventListener('dblclick', handleDoubleClick);
+        }
+        
+        // Démarrer le glissement d'un composant depuis le panneau
+        function startDragFromPanel(e) {
+            const type = e.target.getAttribute('data-type');
+            selectedComponent = {
+                type: type,
+                x: e.clientX - canvas.getBoundingClientRect().left,
+                y: e.clientY - canvas.getBoundingClientRect().top,
+                id: Date.now(), // ID unique
+                rotation: 0
+            };
+            
+            // Ajouter des propriétés spécifiques au composant
+            initializeComponent(selectedComponent);
+            
+            isDragging = true;
+            isMovingExistingComponent = false;
+            updateStatus(`Composant ${type} sélectionné - Déplacez-le dans l'espace de travail`);
+        }
+        
+        // Initialiser les propriétés d'un composant
+        function initializeComponent(component) {
+            switch(component.type) {
+                case 'battery':
+                    component.voltage = 9;
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+                case 'resistor':
+                    component.resistance = 100;
+                    component.pins = [
+                        {x: -20, y: 0, connected: false},
+                        {x: 20, y: 0, connected: false}
+                    ];
+                    break;
+                case 'capacitor':
+                    component.capacitance = 0.0001;
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+                case 'diode':
+                    component.forwardVoltage = 0.7;
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+                case 'bulb':
+                    component.resistance = 60;
+                    component.pins = [
+                        {x: -10, y: 0, connected: false},
+                        {x: 10, y: 0, connected: false}
+                    ];
+                    break;
+                case 'motor':
+                    component.resistance = 50;
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+                case 'switch':
+                    component.isClosed = true;
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+                case 'voltmeter':
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+                case 'ammeter':
+                    component.pins = [
+                        {x: -15, y: 0, connected: false},
+                        {x: 15, y: 0, connected: false}
+                    ];
+                    break;
+            }
+        }
+        
+        // Glisser le composant
+        function drag(e) {
+            if (!isDragging || !selectedComponent) return;
+            
+            selectedComponent.x = e.clientX - canvas.getBoundingClientRect().left - dragOffsetX;
+            selectedComponent.y = e.clientY - canvas.getBoundingClientRect().top - dragOffsetY;
+            
+            draw();
+        }
+        
+        // Terminer le glissement
+        function endDrag(e) {
+            if (!isDragging || !selectedComponent) return;
+            
+            // Si on déplace un composant existant, on ne fait que mettre à jour sa position
+            if (isMovingExistingComponent) {
+                updateStatus(`Composant ${selectedComponent.type} déplacé`);
+            } 
+            // Sinon, on ajoute le composant à la liste s'il est dans l'espace de travail
+            else if (selectedComponent.x > 0 && selectedComponent.x < canvas.width && 
+                selectedComponent.y > 0 && selectedComponent.y < canvas.height) {
+                components.push({...selectedComponent});
+                updateStatus(`Composant ${selectedComponent.type} ajouté au circuit`);
+            }
+            
+            selectedComponent = null;
+            isDragging = false;
+            isMovingExistingComponent = false;
+            draw();
+        }
+        
+        // Gérer la sélection d'un composant existant pour le déplacement
+        function handleComponentSelection(e) {
+            if (isDragging) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Vérifier si on a cliqué sur un composant existant
+            for (let i = components.length - 1; i >= 0; i--) {
+                const comp = components[i];
+                
+                // Vérifier si le clic est proche du composant
+                if (isPointInComponent(x, y, comp)) {
+                    // Sélectionner ce composant pour le déplacement
+                    selectedComponent = comp;
+                    rotationComponent = comp;
+                    isDragging = true;
+                    isMovingExistingComponent = true;
+                    
+                    // Calculer l'offset pour un déplacement fluide
+                    dragOffsetX = x - comp.x;
+                    dragOffsetY = y - comp.y;
+                    
+                    updateStatus(`Composant ${comp.type} sélectionné - Déplacez-le`);
+                    draw();
+                    return;
+                }
+            }
+            
+            // Si on a cliqué ailleurs, désélectionner
+            rotationComponent = null;
+            draw();
+        }
+        
+        // Vérifier si un point est dans un composant
+        function isPointInComponent(x, y, comp) {
+            // Pour simplifier, on vérifie si le point est dans un cercle autour du composant
+            const distance = Math.sqrt((x - comp.x) ** 2 + (y - comp.y) ** 2);
+            return distance < 30; // Rayon de sélection
+        }
+        
+        // Rotation vers la gauche
+        function rotateComponentLeft() {
+            if (!rotationComponent) {
+                updateStatus("Aucun composant sélectionné pour rotation");
+                return;
+            }
+            
+            rotationComponent.rotation -= Math.PI / 2;
+            updateStatus(`Composant ${rotationComponent.type} tourné vers la gauche`);
+            draw();
+        }
+        
+        // Rotation vers la droite
+        function rotateComponentRight() {
+            if (!rotationComponent) {
+                updateStatus("Aucun composant sélectionné pour rotation");
+                return;
+            }
+            
+            rotationComponent.rotation += Math.PI / 2;
+            updateStatus(`Composant ${rotationComponent.type} tourné vers la droite`);
+            draw();
+        }
+        
+        // Gérer le double-clic pour connecter les broches
+        function handleDoubleClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Vérifier si on a cliqué sur une broche
+            for (const comp of components) {
+                for (const pin of comp.pins) {
+                    // Calculer la position de la broche en tenant compte de la rotation
+                    const pinPos = getPinPosition(comp, pin);
+                    const pinX = pinPos.x;
+                    const pinY = pinPos.y;
+                    
+                    // Vérifier si le clic est proche de la broche
+                    if (Math.sqrt((x - pinX) ** 2 + (y - pinY) ** 2) < 10) {
+                        if (!selectedPin) {
+                            // Première broche sélectionnée
+                            selectedPin = { component: comp, pin: pin };
+                            updateStatus("Broche sélectionnée - Choisissez la deuxième broche à connecter");
+                        } else {
+                            // Deuxième broche sélectionnée - créer un fil
+                            if (selectedPin.component !== comp || selectedPin.pin !== pin) {
+                                // Vérifier si la connexion existe déjà
+                                const connectionExists = wires.some(wire => 
+                                    (wire.from.component === selectedPin.component && wire.from.pin === selectedPin.pin &&
+                                     wire.to.component === comp && wire.to.pin === pin) ||
+                                    (wire.from.component === comp && wire.from.pin === pin &&
+                                     wire.to.component === selectedPin.component && wire.to.pin === selectedPin.pin)
+                                );
+                                
+                                if (!connectionExists) {
+                                    wires.push({
+                                        from: { component: selectedPin.component, pin: selectedPin.pin },
+                                        to: { component: comp, pin: pin },
+                                        path: calculateOptimalPath(
+                                            getPinPosition(selectedPin.component, selectedPin.pin),
+                                            getPinPosition(comp, pin)
+                                        )
+                                    });
+                                    selectedPin.pin.connected = true;
+                                    pin.connected = true;
+                                    updateStatus("Composants connectés avec un fil");
+                                } else {
+                                    updateStatus("Ces composants sont déjà connectés");
+                                }
+                            }
+                            selectedPin = null;
+                        }
+                        draw();
+                        return;
+                    }
+                }
+            }
+            
+            // Si on a cliqué ailleurs, annuler la sélection
+            selectedPin = null;
+            draw();
+        }
+        
+        // Obtenir la position d'une broche en tenant compte de la rotation
+        function getPinPosition(comp, pin) {
+            const cos = Math.cos(comp.rotation);
+            const sin = Math.sin(comp.rotation);
+            
+            return {
+                x: comp.x + (pin.x * cos - pin.y * sin),
+                y: comp.y + (pin.x * sin + pin.y * cos)
+            };
+        }
+        
+        // Calculer le chemin optimal pour éviter les nœuds
+        function calculateOptimalPath(from, to) {
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            
+            // Si la connexion est presque horizontale ou verticale, utiliser une ligne droite
+            if (Math.abs(dx) < 20 || Math.abs(dy) < 20) {
+                return [from, to];
+            }
+            
+            // Sinon, utiliser un chemin en L avec un point intermédiaire
+            const midX = from.x + dx / 2;
+            const midY = from.y + dy / 2;
+            
+            // Choisir le meilleur point intermédiaire pour éviter les intersections
+            let bestPath = [];
+            let bestScore = Infinity;
+            
+            // Essayer différents points intermédiaires
+            const candidates = [
+                {x: midX, y: from.y}, // Premier horizontal, puis vertical
+                {x: from.x, y: midY}, // Premier vertical, puis horizontal
+                {x: midX, y: to.y},   // Autre combinaison
+                {x: to.x, y: midY}    // Autre combinaison
+            ];
+            
+            for (const candidate of candidates) {
+                const path = [from, candidate, to];
+                const score = calculatePathScore(path);
+                
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestPath = path;
+                }
+            }
+            
+            return bestPath;
+        }
+        
+        // Calculer un score pour un chemin (plus bas = meilleur)
+        function calculatePathScore(path) {
+            let score = 0;
+            
+            // Pénaliser les intersections avec d'autres fils
+            for (const wire of wires) {
+                for (let i = 0; i < path.length - 1; i++) {
+                    const segmentStart = path[i];
+                    const segmentEnd = path[i+1];
+                    
+                    for (let j = 0; j < wire.path.length - 1; j++) {
+                        const wireSegmentStart = wire.path[j];
+                        const wireSegmentEnd = wire.path[j+1];
+                        
+                        if (segmentsIntersect(
+                            segmentStart.x, segmentStart.y, segmentEnd.x, segmentEnd.y,
+                            wireSegmentStart.x, wireSegmentStart.y, wireSegmentEnd.x, wireSegmentEnd.y
+                        )) {
+                            score += 10; // Pénalité pour intersection
+                        }
+                    }
+                }
+            }
+            
+            // Pénaliser les longs chemins
+            let pathLength = 0;
+            for (let i = 0; i < path.length - 1; i++) {
+                pathLength += Math.sqrt(
+                    Math.pow(path[i+1].x - path[i].x, 2) + 
+                    Math.pow(path[i+1].y - path[i].y, 2)
+                );
+            }
+            score += pathLength * 0.1;
+            
+            return score;
+        }
+        
+        // Vérifier si deux segments de ligne se croisent
+        function segmentsIntersect(x1, y1, x2, y2, x3, y3, x4, y4) {
+            const denom = (y4 - y3) * (x2 - x1) - (x4 - x3) * (y2 - y1);
+            if (denom === 0) return false; // Segments parallèles
+            
+            const ua = ((x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3)) / denom;
+            const ub = ((x2 - x1) * (y1 - y3) - (y2 - y1) * (x1 - x3)) / denom;
+            
+            return ua >= 0 && ua <= 1 && ub >= 0 && ub <= 1;
+        }
+        
+        // Gérer les clics sur le canvas (pour les interrupteurs)
+        function handleCanvasClick(e) {
+            if (isDragging) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Vérifier si on a cliqué sur un interrupteur
+            for (const comp of components) {
+                if (comp.type === 'switch') {
+                    const compX = comp.x;
+                    const compY = comp.y;
+                    
+                    // Vérifier si le clic est proche de l'interrupteur
+                    if (Math.sqrt((x - compX) ** 2 + (y - compY) ** 2) < 20) {
+                        // Basculer l'état de l'interrupteur
+                        comp.isClosed = !comp.isClosed;
+                        updateStatus(`Interrupteur ${comp.isClosed ? 'fermé' : 'ouvert'}`);
+                        
+                        // Mettre à jour le circuit si la simulation est en cours
+                        if (simulationRunning) {
+                            calculateCircuit();
+                        }
+                        
+                        draw();
+                        return;
+                    }
+                }
+            }
+        }
+        
+        // Dessiner l'état actuel
+        function draw() {
+            // Effacer le canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Dessiner l'arrière-plan
+            drawBackground();
+            
+            // Dessiner les fils
+            drawWires();
+            
+            // Dessiner les composants
+            components.forEach(comp => drawComponent(comp));
+            
+            // Dessiner le composant en cours de déplacement
+            if (isDragging && selectedComponent && !isMovingExistingComponent) {
+                drawComponent(selectedComponent);
+            }
+            
+            // Dessiner la broche sélectionnée
+            if (selectedPin) {
+                const pinPos = getPinPosition(selectedPin.component, selectedPin.pin);
+                const pinX = pinPos.x;
+                const pinY = pinPos.y;
+                
+                ctx.beginPath();
+                ctx.arc(pinX, pinY, 8, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff9900';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // Dessiner le composant sélectionné pour rotation
+            if (rotationComponent) {
+                ctx.beginPath();
+                ctx.arc(rotationComponent.x, rotationComponent.y, 25, 0, Math.PI * 2);
+                ctx.strokeStyle = '#00ffff';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+        
+        // Dessiner l'arrière-plan
+        function drawBackground() {
+            // Arrière-plan avec un motif de grille subtil
+            ctx.fillStyle = 'rgba(30, 40, 80, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Dessiner une grille
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            
+            const gridSize = 20;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+        
+        // Dessiner les fils avec des connexions optimisées
+        function drawWires() {
+            wires.forEach(wire => {
+                const fromPos = getPinPosition(wire.from.component, wire.from.pin);
+                const toPos = getPinPosition(wire.to.component, wire.to.pin);
+                
+                // Si le fil n'a pas de chemin calculé ou si les composants ont bougé, recalculer
+                if (!wire.path || 
+                    wire.path[0].x !== fromPos.x || wire.path[0].y !== fromPos.y ||
+                    wire.path[wire.path.length-1].x !== toPos.x || wire.path[wire.path.length-1].y !== toPos.y) {
+                    wire.path = calculateOptimalPath(fromPos, toPos);
+                }
+                
+                const path = wire.path;
+                
+                ctx.beginPath();
+                ctx.moveTo(path[0].x, path[0].y);
+                
+                // Dessiner le chemin avec des segments droits
+                for (let i = 1; i < path.length; i++) {
+                    ctx.lineTo(path[i].x, path[i].y);
+                }
+                
+                // Changer la couleur du fil en fonction de l'état du circuit
+                if (simulationRunning) {
+                    // Vérifier si le circuit est fermé
+                    const isCircuitClosed = checkCircuitClosed();
+                    
+                    if (isCircuitClosed) {
+                        ctx.strokeStyle = '#00ff00'; // Circuit fermé - fil vert
+                    } else {
+                        ctx.strokeStyle = '#ff4444'; // Circuit ouvert - fil rouge
+                    }
+                } else {
+                    ctx.strokeStyle = '#ffcc00'; // Simulation inactive - fil jaune
+                }
+                
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+        
+        // Vérifier si le circuit est fermé
+        function checkCircuitClosed() {
+            // Vérifier si tous les interrupteurs sont fermés
+            for (const comp of components) {
+                if (comp.type === 'switch' && !comp.isClosed) {
+                    return false;
+                }
+            }
+            
+            // Vérifier s'il y a une source et au moins un composant connecté
+            let hasBattery = false;
+            let hasConnectedComponent = false;
+            
+            for (const comp of components) {
+                if (comp.type === 'battery') {
+                    hasBattery = true;
+                }
+                
+                for (const pin of comp.pins) {
+                    if (pin.connected) {
+                        hasConnectedComponent = true;
+                        break;
+                    }
+                }
+                
+                if (hasBattery && hasConnectedComponent) {
+                    break;
+                }
+            }
+            
+            return hasBattery && hasConnectedComponent;
+        }
+        
+        // Dessiner un composant
+        function drawComponent(comp) {
+            ctx.save();
+            ctx.translate(comp.x, comp.y);
+            ctx.rotate(comp.rotation);
+            
+            // Dessiner le composant selon son type
+            switch(comp.type) {
+                case 'battery':
+                    drawBattery(comp);
+                    break;
+                case 'resistor':
+                    drawResistor(comp);
+                    break;
+                case 'capacitor':
+                    drawCapacitor(comp);
+                    break;
+                case 'diode':
+                    drawDiode(comp);
+                    break;
+                case 'bulb':
+                    drawBulb(comp);
+                    break;
+                case 'motor':
+                    drawMotor(comp);
+                    break;
+                case 'switch':
+                    drawSwitch(comp);
+                    break;
+                case 'voltmeter':
+                    drawVoltmeter(comp);
+                    break;
+                case 'ammeter':
+                    drawAmmeter(comp);
+                    break;
+            }
+            
+            // Dessiner les broches
+            comp.pins.forEach(pin => {
+                ctx.beginPath();
+                ctx.arc(pin.x, pin.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = pin.connected ? (simulationRunning ? '#00ff00' : '#ffcc00') : '#ffcc00';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+            
+            ctx.restore();
+        }
+        
+        // Dessiner une pile/batterie
+        function drawBattery(comp) {
+            // Corps de la batterie
+            ctx.fillStyle = '#d0d0d0';
+            ctx.fillRect(-15, -10, 30, 20);
+            
+            // Lignes pour les cellules
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-10, -10);
+            ctx.lineTo(-10, 10);
+            ctx.moveTo(0, -10);
+            ctx.lineTo(0, 10);
+            ctx.moveTo(10, -10);
+            ctx.lineTo(10, 10);
+            ctx.stroke();
+            
+            // Bornes
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(-18, -3, 3, 6);
+            ctx.fillRect(15, -3, 3, 6);
+            
+            // Étiquette
+            ctx.fillStyle = '#000000';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${comp.voltage}V`, 0, -15);
+        }
+        
+        // Dessiner une résistance
+        function drawResistor(comp) {
+            // Corps de la résistance
+            ctx.fillStyle = '#be8c4d';
+            ctx.fillRect(-20, -8, 40, 16);
+            
+            // Bandes colorées
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(-15, -8, 5, 16);
+            ctx.fillStyle = '#0000ff';
+            ctx.fillRect(-5, -8, 5, 16);
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(5, -8, 5, 16);
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${comp.resistance}Ω`, 0, -15);
+        }
+        
+        // Dessiner un condensateur
+        function drawCapacitor(comp) {
+            // Corps
+            ctx.fillStyle = '#a0a0a0';
+            ctx.fillRect(-15, -12, 30, 24);
+            
+            // Lignes pour les plaques
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-8, -12);
+            ctx.lineTo(-8, 12);
+            ctx.moveTo(8, -12);
+            ctx.lineTo(8, 12);
+            ctx.stroke();
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${(comp.capacitance * 1000000).toFixed(1)}µF`, 0, -20);
+        }
+        
+        // Dessiner une diode
+        function drawDiode(comp) {
+            // Corps
+            ctx.fillStyle = '#505050';
+            ctx.beginPath();
+            ctx.moveTo(-15, 0);
+            ctx.lineTo(0, -12);
+            ctx.lineTo(0, 12);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Barre
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, -8, 15, 16);
+            
+            // Flèche
+            ctx.fillStyle = '#ff0000';
+            ctx.beginPath();
+            ctx.moveTo(-5, 0);
+            ctx.lineTo(-10, -5);
+            ctx.lineTo(-10, 5);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Diode', 0, -20);
+        }
+        
+        // Dessiner une ampoule
+        function drawBulb(comp) {
+            // Verre de l'ampoule
+            if (simulationRunning && checkCircuitClosed() && currentCurrent > 0) {
+                // Ampoule allumée
+                ctx.fillStyle = 'rgba(255, 255, 150, 0.9)';
+                ctx.shadowColor = '#ffff00';
+                ctx.shadowBlur = 15;
+            } else {
+                // Ampoule éteinte
+                ctx.fillStyle = 'rgba(255, 255, 200, 0.7)';
+                ctx.shadowBlur = 0;
+            }
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Filament
+            ctx.strokeStyle = simulationRunning && checkCircuitClosed() && currentCurrent > 0 ? '#ffaa00' : '#666666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 6, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Base
+            ctx.fillStyle = '#c0c0c0';
+            ctx.fillRect(-8, 10, 16, 6);
+            
+            // Réinitialiser l'ombre
+            ctx.shadowBlur = 0;
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Ampoule', 0, -20);
+        }
+        
+        // Dessiner un moteur
+        function drawMotor(comp) {
+            // Corps
+            ctx.fillStyle = '#606060';
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Symbole M
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('M', 0, 5);
+            
+            // Axe
+            ctx.strokeStyle = '#c0c0c0';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(15, 0);
+            ctx.lineTo(25, 0);
+            ctx.stroke();
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Moteur', 0, -25);
+        }
+        
+        // Dessiner un interrupteur
+        function drawSwitch(comp) {
+            // Base
+            ctx.fillStyle = comp.isClosed ? '#44ff44' : '#ff4444';
+            ctx.fillRect(-15, -5, 30, 10);
+            
+            // Levier
+            ctx.strokeStyle = '#606060';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (comp.isClosed) {
+                ctx.moveTo(-10, 0);
+                ctx.lineTo(10, 0);
+            } else {
+                ctx.moveTo(-10, 0);
+                ctx.lineTo(0, -8);
+            }
+            ctx.stroke();
+            
+            // Points de connexion
+            ctx.fillStyle = '#ffcc00';
+            ctx.beginPath();
+            ctx.arc(-10, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(10, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(comp.isClosed ? 'Interrupteur ON' : 'Interrupteur OFF', 0, -20);
+        }
+        
+        // Dessiner un voltmètre
+        function drawVoltmeter(comp) {
+            // Cadran
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Cadran avec marquages
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Aiguille - position basée sur la tension mesurée
+            ctx.save();
+            const maxVoltage = 20; // Tension maximale affichée
+            const angle = (currentVoltage / maxVoltage) * Math.PI - Math.PI/2;
+            ctx.rotate(angle);
+            ctx.strokeStyle = simulationRunning ? '#ff0000' : '#666666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(10, 0);
+            ctx.stroke();
+            ctx.restore();
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Voltmètre', 0, -25);
+        }
+        
+        // Dessiner un ampèremètre
+        function drawAmmeter(comp) {
+            // Cadran
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Cadran avec marquages
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Aiguille - position basée sur le courant mesuré
+            ctx.save();
+            const maxCurrent = 0.5; // Courant maximal affiché
+            const angle = (currentCurrent / maxCurrent) * Math.PI - Math.PI/2;
+            ctx.rotate(Math.min(angle, Math.PI/2)); // Limiter à 90 degrés
+            ctx.strokeStyle = simulationRunning ? '#00ff00' : '#666666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(10, 0);
+            ctx.stroke();
+            ctx.restore();
+            
+            // Étiquette
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Ampèremètre', 0, -25);
+        }
+        
+        // Basculer la simulation
+        function toggleSimulation() {
+            simulationRunning = !simulationRunning;
+            const button = document.getElementById('startSim');
+            
+            if (simulationRunning) {
+                button.textContent = 'Arrêter Simulation';
+                button.classList.add('simulation-active');
+                updateStatus('Simulation en cours...');
+                calculateCircuit();
+            } else {
+                button.textContent = 'Démarrer Simulation';
+                button.classList.remove('simulation-active');
+                updateStatus('Simulation arrêtée');
+                resetMeasurements();
+            }
+            
+            draw();
+        }
+        
+        // Réinitialiser la simulation
+        function resetSimulation() {
+            simulationRunning = false;
+            document.getElementById('startSim').textContent = 'Démarrer Simulation';
+            document.getElementById('startSim').classList.remove('simulation-active');
+            resetMeasurements();
+            
+            // Réinitialiser tous les interrupteurs à fermé
+            components.forEach(comp => {
+                if (comp.type === 'switch') {
+                    comp.isClosed = true;
+                }
+            });
+            
+            updateStatus('Simulation réinitialisée');
+            draw();
+        }
+        
+        // Réinitialiser les mesures
+        function resetMeasurements() {
+            currentVoltage = 0;
+            currentCurrent = 0;
+            updateMeasurements();
+        }
+        
+        // Calculer les valeurs du circuit
+        function calculateCircuit() {
+            if (!simulationRunning) return;
+            
+            // Vérifier si le circuit est fermé
+            circuitClosed = checkCircuitClosed();
+            
+            let totalResistance = 0;
+            let sourceVoltage = 0;
+            
+            // Trouver la tension de la source
+            components.forEach(comp => {
+                if (comp.type === 'battery') {
+                    sourceVoltage = comp.voltage;
+                }
+            });
+            
+            // Calculer la résistance totale seulement si le circuit est fermé
+            if (circuitClosed) {
+                components.forEach(comp => {
+                    if (comp.type === 'resistor' || comp.type === 'bulb' || comp.type === 'motor') {
+                        totalResistance += comp.resistance;
+                    }
+                    // Les interrupteurs fermés ont une résistance nulle
+                    if (comp.type === 'switch' && comp.isClosed) {
+                        // Résistance nulle pour les interrupteurs fermés
+                    }
+                });
+                
+                // Calculer le courant (loi d'Ohm)
+                if (totalResistance > 0) {
+                    currentCurrent = sourceVoltage / totalResistance;
+                    currentVoltage = sourceVoltage;
+                } else {
+                    currentCurrent = 0;
+                    currentVoltage = 0;
+                }
+            } else {
+                // Circuit ouvert - pas de courant
+                currentCurrent = 0;
+                currentVoltage = 0;
+            }
+            
+            updateMeasurements();
+            
+            // Planifier le prochain calcul
+            if (simulationRunning) {
+                setTimeout(calculateCircuit, 1000);
+            }
+            
+            // Redessiner pour mettre à jour les visuels
+            draw();
+        }
+        
+        // Mettre à jour les affichages de mesure
+        function updateMeasurements() {
+            document.getElementById('voltageDisplay').textContent = `${currentVoltage.toFixed(2)} V`;
+            document.getElementById('currentDisplay').textContent = `${currentCurrent.toFixed(3)} A`;
+            document.getElementById('powerDisplay').textContent = `${(currentVoltage * currentCurrent).toFixed(3)} W`;
+        }
+        
+        // Sauvegarder le circuit
+        function saveCircuit() {
+            const circuitData = {
+                components: components,
+                wires: wires
+            };
+            
+            const dataStr = JSON.stringify(circuitData);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = 'circuit_electrique.json';
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            updateStatus('Circuit sauvegardé avec succès');
+        }
+        
+        // Charger un circuit
+        function loadCircuit() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(event) {
+                    try {
+                        const circuitData = JSON.parse(event.target.result);
+                        components = circuitData.components || [];
+                        wires = circuitData.wires || [];
+                        updateStatus('Circuit chargé avec succès');
+                        draw();
+                    } catch (error) {
+                        updateStatus('Erreur lors du chargement du circuit');
+                        console.error(error);
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+        
+        // Effacer le circuit
+        function clearCircuit() {
+            components = [];
+            wires = [];
+            selectedComponent = null;
+            selectedPin = null;
+            rotationComponent = null;
+            simulationRunning = false;
+            document.getElementById('startSim').textContent = 'Démarrer Simulation';
+            document.getElementById('startSim').classList.remove('simulation-active');
+            resetMeasurements();
+            updateStatus('Circuit effacé');
+            draw();
+        }
+        
+        // Auto-positionnement des composants
+        function autoLayout() {
+            if (components.length === 0) {
+                updateStatus("Aucun composant à positionner");
+                return;
+            }
+            
+            // Organiser les composants en grille
+            const gridSize = Math.ceil(Math.sqrt(components.length));
+            const cellWidth = canvas.width / (gridSize + 1);
+            const cellHeight = canvas.height / (gridSize + 1);
+            
+            components.forEach((comp, index) => {
+                const row = Math.floor(index / gridSize);
+                const col = index % gridSize;
+                
+                comp.x = (col + 1) * cellWidth;
+                comp.y = (row + 1) * cellHeight;
+            });
+            
+            updateStatus("Composants auto-positionnés");
+            draw();
+        }
+        
+        // Optimiser les fils pour éviter les nœuds
+        function optimizeWires() {
+            if (wires.length === 0) {
+                updateStatus("Aucun fil à optimiser");
+                return;
+            }
+            
+            // Recalculer tous les chemins des fils
+            wires.forEach(wire => {
+                const fromPos = getPinPosition(wire.from.component, wire.from.pin);
+                const toPos = getPinPosition(wire.to.component, wire.to.pin);
+                
+                wire.path = calculateOptimalPath(fromPos, toPos);
+            });
+            
+            updateStatus("Fils optimisés pour éviter les nœuds");
+            draw();
+        }
+        
+        // Imprimer en PDF
+        function printToPDF() {
+            updateStatus("Génération du PDF en cours...");
+            
+            // Utiliser html2canvas pour capturer le workspace
+            html2canvas(document.querySelector('.workspace')).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('landscape');
+                
+                // Ajouter l'image au PDF
+                const imgProps = pdf.getImageProperties(imgData);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                
+                // Ajouter le titre et les informations
+                pdf.setFontSize(16);
+                pdf.text('Circuit Électrique - Laboratoire Virtuel', 10, 20);
+                pdf.setFontSize(10);
+                pdf.text(`Logiciel conçu par Dr. A. BLORFAN - Copyright Protected 2025/2026`, 10, pdfHeight - 20);
+                pdf.text(`M. BLORFAN - Lycée ORT Strasbourg`, 10, pdfHeight - 10);
+                
+                // Sauvegarder le PDF
+                pdf.save('circuit_electrique.pdf');
+                updateStatus("PDF généré avec succès");
+            }).catch(error => {
+                console.error('Erreur lors de la génération du PDF:', error);
+                updateStatus("Erreur lors de la génération du PDF");
+            });
+        }
+        
+        // Mettre à jour le message de statut
+        function updateStatus(message) {
+            document.getElementById('statusMessage').textContent = message;
+        }
+    </script>
+</body>
+</html>
